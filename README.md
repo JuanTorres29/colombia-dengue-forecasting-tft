@@ -6,6 +6,37 @@ models (Naive, ARIMA, LSTM). Companion repository for the undergraduate
 thesis "Predicción de casos de dengue en Colombia mediante Temporal Fusion
 Transformer (TFT)" (Pontificia Universidad Javeriana, 2026).
 
+## Results on 2024
+
+2024 stayed out of training and tuning. It was the worst year in the data:
+261,382 cases, twice as many as any earlier year.
+
+| Model | Outbreaks flagged three weeks early, of 1,498 | Outbreak F1 | False alarms | MAE | RMSE |
+|---|---:|---:|---:|---:|---:|
+| **TFT** | **349** | **0.213** | 7.6% | 4.41 | 13.49 |
+| Naive (repeats last week's cases) | 127 | 0.127 | 4.4% | **4.06** | **12.83** |
+| ARIMA | 93 | 0.046 | 1.4% | 4.13 | 13.17 |
+| LSTM | 49 | 0.020 | **0.3%** | 6.50 | 40.16 |
+
+The TFT flags the most outbreaks early, and it also raises the most false
+alarms. The naive forecast has the lowest average error. Most of its
+advantage over the TFT comes from weeks without cases, where the TFT
+predicts 1.6 cases on average.
+
+An outbreak week has at least 3 cases and is at least 75% above the mean
+of the four weeks before it. Consecutive outbreak weeks count as one
+outbreak. A model flags a week when its forecast crosses that same line.
+The line uses the real cases of the four weeks, including any that come
+after the forecast day, so the counts are good for comparing the models
+and higher than a live system would get.
+
+The false alarm rate is the share of weeks without an outbreak that a
+model flagged. MAE and RMSE are in cases per municipality and week, over
+the four weeks of the forecast.
+
+`reproduce_thesis_results.ipynb` gives every number in the table. The
+counts by outbreak are in `anticipation_summary.csv`, one file per model.
+
 ## What this repository contains
 
 ```
@@ -190,17 +221,17 @@ the thesis.
 
 **Reproducibility of retraining.** The training pipeline applies a
 single global seed (`SEED = 42`), `seed_everything(workers=True)`,
-explicit `torch.Generator` for the LSTM DataLoader, `deterministic=True`
-on every Lightning `Trainer`, cuDNN configured for determinism, and a
+explicit `torch.Generator` for the LSTM DataLoader, deterministic mode on
+every Lightning `Trainer`, cuDNN configured for determinism, and a
 per-(fold, model) reseeding step before each `trainer.fit`. Together
 these make a from-scratch CPU run deterministic across executions.
 
 A few caveats worth knowing about:
 
-- On GPU, even with all the deterministic flags set, small residual
-  differences are possible because some kernels in CUDA / cuDNN do not
-  have deterministic implementations. These differences are normally
-  under `1e-5` per weight and do not change the qualitative conclusions.
+- On an NVIDIA GPU, one step inside the TFT (`upsample_linear1d`) has no
+  deterministic version in CUDA. The TFT `Trainer` uses
+  `deterministic="warn"`, so it prints a warning and keeps training. Two
+  runs can end in slightly different models.
 - The bundled checkpoints were trained with an earlier version of the
   pipeline that did not have the per-fold reseeding patch. A
   from-scratch retraining with the current code therefore gives a
@@ -214,12 +245,6 @@ If you use this code, please cite the thesis:
 > Torres Contreras, J. A. (2026). *Predicción de casos de dengue en
 > Colombia mediante Temporal Fusion Transformer (TFT)*. Undergraduate
 > thesis, Pontificia Universidad Javeriana, Programa Ciencia de Datos.
-
-## License
-
-This code is released for academic and research purposes. Underlying
-SIVIGILA, IDEAM, MODIS, NOAA, and DANE data are subject to the terms of
-their respective providers.
 
 ## License
 
