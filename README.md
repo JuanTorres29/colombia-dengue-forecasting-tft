@@ -217,7 +217,8 @@ There are two senses of "reproducible" worth distinguishing:
 **Reproducing the thesis numbers.** Use
 `reproduce_thesis_results.ipynb` with the full dataset. Inference from a
 fixed checkpoint is deterministic, so the test-2024 metrics will match
-the thesis.
+the thesis. On a GPU the last decimals change, and one more outbreak
+crosses the line three weeks early (350 instead of 349).
 
 **Reproducibility of retraining.** The training pipeline applies a
 single global seed (`SEED = 42`), `seed_everything(workers=True)`,
@@ -237,6 +238,10 @@ A few caveats worth knowing about:
   from-scratch retraining with the current code therefore gives a
   similar but not identical model. If you need the exact thesis numbers,
   use the reproduction notebook.
+- Retrained from scratch with the current code on an NVIDIA RTX 5060
+  (five epochs, 87 minutes), the TFT flagged 300 outbreaks three weeks
+  early, with 6.8% false alarms, an outbreak F1 of 0.182, an MAE of 4.81
+  and an RMSE of 16.50.
 
 ## Citation
 
